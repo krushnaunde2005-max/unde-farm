@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Leaf, Eye, EyeOff, Lock } from "lucide-react";
 
@@ -9,25 +10,38 @@ export default function AdminLogin() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
   const router = useRouter();
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-    // Simple client-side auth (admin credentials are hardcoded here)
-    // For production: replace with a proper API call to /api/auth
     await new Promise((r) => setTimeout(r, 500));
 
-    if (username === "undeFarmAdmin" && password === "UndeFarm2024!") {
+    if (
+      username === "undeFarmAdmin" &&
+      password === "UndeFarm2024!"
+    ) {
       sessionStorage.setItem("undeFarm_admin", "authenticated");
       router.push("/admin/dashboard");
     } else {
       setError("Invalid username or password.");
     }
+
     setLoading(false);
   };
+
+  // Fixed positions: no Math.random() during prerender
+  const circles = [
+    { left: "17%", top: "11%" },
+    { left: "40%", top: "48%" },
+    { left: "63%", top: "85%" },
+    { left: "86%", top: "22%" },
+    { left: "9%", top: "59%" },
+    { left: "72%", top: "37%" },
+  ];
 
   return (
     <div
@@ -39,11 +53,20 @@ export default function AdminLogin() {
         justifyContent: "center",
         padding: "20px",
         fontFamily: "var(--font-body)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
       {/* Background decorations */}
-      <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        {[...Array(6)].map((_, i) => (
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          overflow: "hidden",
+          pointerEvents: "none",
+        }}
+      >
+        {circles.map((circle, i) => (
           <div
             key={i}
             style={{
@@ -52,8 +75,8 @@ export default function AdminLogin() {
               background: "rgba(82,183,136,0.05)",
               width: `${200 + i * 80}px`,
               height: `${200 + i * 80}px`,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
+              left: circle.left,
+              top: circle.top,
               transform: "translate(-50%,-50%)",
               animation: `float-${(i % 4) + 1} ${6 + i}s ease-in-out infinite`,
             }}
@@ -95,6 +118,7 @@ export default function AdminLogin() {
             >
               <Leaf size={30} color="white" />
             </div>
+
             <h1
               style={{
                 fontFamily: "var(--font-display)",
@@ -106,9 +130,18 @@ export default function AdminLogin() {
             >
               UNDE FARM
             </h1>
-            <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.85rem" }}>Admin Panel</p>
+
+            <p
+              style={{
+                color: "rgba(255,255,255,0.5)",
+                fontSize: "0.85rem",
+              }}
+            >
+              Admin Panel
+            </p>
           </div>
 
+          {/* Security notice */}
           <div
             style={{
               display: "flex",
@@ -122,17 +155,39 @@ export default function AdminLogin() {
             }}
           >
             <Lock size={14} color="#f4a535" />
-            <span style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.82rem" }}>
+
+            <span
+              style={{
+                color: "rgba(255,255,255,0.7)",
+                fontSize: "0.82rem",
+              }}
+            >
               Secure Admin Access
             </span>
           </div>
 
-          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+          {/* Login Form */}
+          <form
+            onSubmit={handleLogin}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+            }}
+          >
             {/* Username */}
             <div>
-              <label style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.85rem", marginBottom: "6px", display: "block" }}>
+              <label
+                style={{
+                  color: "rgba(255,255,255,0.7)",
+                  fontSize: "0.85rem",
+                  marginBottom: "6px",
+                  display: "block",
+                }}
+              >
                 Username
               </label>
+
               <input
                 type="text"
                 required
@@ -150,16 +205,30 @@ export default function AdminLogin() {
                   fontSize: "0.95rem",
                   outline: "none",
                 }}
-                onFocus={(e) => (e.target.style.borderColor = "rgba(116,198,157,0.5)")}
-                onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.12)")}
+                onFocus={(e) =>
+                (e.target.style.borderColor =
+                  "rgba(116,198,157,0.5)")
+                }
+                onBlur={(e) =>
+                (e.target.style.borderColor =
+                  "rgba(255,255,255,0.12)")
+                }
               />
             </div>
 
             {/* Password */}
             <div>
-              <label style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.85rem", marginBottom: "6px", display: "block" }}>
+              <label
+                style={{
+                  color: "rgba(255,255,255,0.7)",
+                  fontSize: "0.85rem",
+                  marginBottom: "6px",
+                  display: "block",
+                }}
+              >
                 Password
               </label>
+
               <div style={{ position: "relative" }}>
                 <input
                   type={showPw ? "text" : "password"}
@@ -178,9 +247,16 @@ export default function AdminLogin() {
                     fontSize: "0.95rem",
                     outline: "none",
                   }}
-                  onFocus={(e) => (e.target.style.borderColor = "rgba(116,198,157,0.5)")}
-                  onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.12)")}
+                  onFocus={(e) =>
+                  (e.target.style.borderColor =
+                    "rgba(116,198,157,0.5)")
+                  }
+                  onBlur={(e) =>
+                  (e.target.style.borderColor =
+                    "rgba(255,255,255,0.12)")
+                  }
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPw(!showPw)}
@@ -196,11 +272,16 @@ export default function AdminLogin() {
                     padding: "0",
                   }}
                 >
-                  {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPw ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
                 </button>
               </div>
             </div>
 
+            {/* Error */}
             {error && (
               <div
                 style={{
@@ -216,23 +297,45 @@ export default function AdminLogin() {
               </div>
             )}
 
+            {/* Login Button */}
             <button
               type="submit"
               disabled={loading}
               className="btn-primary"
-              style={{ width: "100%", justifyContent: "center", marginTop: "8px" }}
+              style={{
+                width: "100%",
+                justifyContent: "center",
+                marginTop: "8px",
+              }}
             >
-              {loading ? "Logging in..." : "🔓 Login to Admin Panel"}
+              {loading
+                ? "Logging in..."
+                : "🔓 Login to Admin Panel"}
             </button>
           </form>
 
-          <p style={{ textAlign: "center", marginTop: "24px", color: "rgba(255,255,255,0.4)", fontSize: "0.8rem" }}>
+          <p
+            style={{
+              textAlign: "center",
+              marginTop: "24px",
+              color: "rgba(255,255,255,0.4)",
+              fontSize: "0.8rem",
+            }}
+          >
             Default: undeFarmAdmin / UndeFarm2024!
           </p>
         </div>
 
+        {/* Back to Website */}
         <div style={{ textAlign: "center", marginTop: "20px" }}>
-          <a href="/" style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.82rem", textDecoration: "none" }}>
+          <a
+            href="/"
+            style={{
+              color: "rgba(255,255,255,0.5)",
+              fontSize: "0.82rem",
+              textDecoration: "none",
+            }}
+          >
             ← Back to Website
           </a>
         </div>
