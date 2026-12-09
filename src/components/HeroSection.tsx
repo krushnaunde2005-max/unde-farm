@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import Image from "next/image";
 import { ChevronDown, MessageCircle, Star, Leaf, Camera } from "lucide-react";
 import { WHATSAPP_LINK } from "@/lib/config";
@@ -286,7 +286,7 @@ export default function HeroSection() {
               transition: "all 0.8s ease 0.4s",
             }}
           >
-            "Nature's Sweetness, Straight From Our Farm."
+            &ldquo;Nature&apos;s Sweetness, Straight From Our Farm.&rdquo;
           </p>
 
           {/* Description */}

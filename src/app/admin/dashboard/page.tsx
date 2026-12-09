@@ -1,14 +1,30 @@
 "use client";
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-  Leaf, Plus, Edit, Trash2, Save, X, Package, Users, MessageSquare,
-  LogOut, CheckCircle, XCircle, Eye, BarChart3, Settings
+  Leaf, Plus, Edit, Trash2, Save, X, Package, MessageSquare,
+  LogOut, CheckCircle, Eye, BarChart3, Settings, Database
 } from "lucide-react";
-import { getProducts, saveProducts, getEnquiries, updateEnquiryStatus } from "@/lib/data";
 import { Product, Enquiry } from "@/lib/types";
 
 type Tab = "overview" | "products" | "enquiries" | "settings";
+
+const LOCAL_PRODUCTS_KEY = "undeFarm_products";
+const LOCAL_ENQUIRIES_KEY = "undeFarm_enquiries";
+const MIGRATION_FLAG_KEY = "undeFarm_migrated_v1";
+
+function readLocalStorageArray(key: string): unknown[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 const EMPTY_PRODUCT: Omit<Product, "id"> = {
   name: "",
@@ -32,64 +48,235 @@ export default function AdminDashboard() {
   const [isAddingProduct, setIsAddingProduct] = useState(false);
   const [newProduct, setNewProduct] = useState<Omit<Product, "id">>(EMPTY_PRODUCT);
   const [saveMsg, setSaveMsg] = useState("");
+  const [hasLocalDataToMigrate, setHasLocalDataToMigrate] = useState(false);
+  const [migrating, setMigrating] = useState(false);
 
-  useEffect(() => {
-    // Auth check
-    if (typeof window !== "undefined") {
-      const auth = sessionStorage.getItem("undeFarm_admin");
-      if (auth !== "authenticated") {
-        router.push("/admin");
-        return;
+  const loadDashboardData = useCallback(async () => {
+    const [prodRes, enqRes] = await Promise.all([
+      fetch("/api/products", { cache: "no-store" }),
+      fetch("/api/enquiries", { cache: "no-store" }),
+    ]);
+
+    if (enqRes.status === 401) {
+      router.replace("/admin");
+      return;
+    }
+
+    if (prodRes.ok) {
+      const prodData = (await prodRes.json()) as { products?: Product[] };
+      if (Array.isArray(prodData.products)) {
+        setProducts(prodData.products);
       }
     }
-    setProducts(getProducts());
-    setEnquiries(getEnquiries());
+
+    if (enqRes.ok) {
+      const enqData = (await enqRes.json()) as { enquiries?: Enquiry[] };
+      if (Array.isArray(enqData.enquiries)) {
+        setEnquiries(enqData.enquiries);
+      }
+    }
   }, [router]);
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("undeFarm_admin");
-    router.push("/admin");
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      try {
+        const res = await fetch("/api/admin/session", { cache: "no-store" });
+        if (!res.ok) {
+          router.replace("/admin");
+          return;
+        }
+        if (active) {
+          await loadDashboardData();
+          const alreadyMigrated =
+            typeof window !== "undefined" &&
+            localStorage.getItem(MIGRATION_FLAG_KEY) === "true";
+          if (!alreadyMigrated) {
+            const localProds = readLocalStorageArray(LOCAL_PRODUCTS_KEY);
+            const localEnqs = readLocalStorageArray(LOCAL_ENQUIRIES_KEY);
+            if (localProds.length > 0 || localEnqs.length > 0) {
+              setHasLocalDataToMigrate(true);
+            }
+          }
+        }
+      } catch {
+        router.replace("/admin");
+      }
+    };
+    init();
+    return () => {
+      active = false;
+    };
+  }, [router, loadDashboardData]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } catch {
+      // Ignore network errors
+    }
+    router.replace("/admin");
+    router.refresh();
   };
 
   const showSaveMsg = (msg: string) => {
     setSaveMsg(msg);
-    setTimeout(() => setSaveMsg(""), 2500);
+    setTimeout(() => setSaveMsg(""), 3000);
+  };
+
+  const handleMigrateLocalData = async () => {
+    setMigrating(true);
+    try {
+      const localProducts = readLocalStorageArray(LOCAL_PRODUCTS_KEY);
+      const localEnquiries = readLocalStorageArray(LOCAL_ENQUIRIES_KEY);
+
+      const res = await fetch("/api/admin/migrate-local", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          products: localProducts,
+          enquiries: localEnquiries,
+        }),
+      });
+
+      if (res.status === 401) {
+        router.replace("/admin");
+        return;
+      }
+
+      const data = (await res.json()) as {
+        success?: boolean;
+        error?: string;
+        summary?: {
+          importedProducts: number;
+          updatedProducts: number;
+          importedEnquiries: number;
+        };
+      };
+
+      if (!res.ok || !data.success) {
+        showSaveMsg(`❌ ${data.error || "Migration failed. Please retry."}`);
+        return;
+      }
+
+      // Only mark migrated after the entire migration succeeds
+      localStorage.setItem(MIGRATION_FLAG_KEY, "true");
+      setHasLocalDataToMigrate(false);
+      await loadDashboardData();
+      showSaveMsg("✅ Local browser data imported to Supabase!");
+    } catch {
+      showSaveMsg("❌ Network error during migration. Please retry.");
+    } finally {
+      setMigrating(false);
+    }
+  };
+
+  const handleDismissMigration = () => {
+    localStorage.setItem(MIGRATION_FLAG_KEY, "true");
+    setHasLocalDataToMigrate(false);
   };
 
   // Product operations
-  const handleSaveProduct = (product: Product) => {
-    const updated = products.map((p) => (p.id === product.id ? product : p));
-    saveProducts(updated);
-    setProducts(updated);
-    setEditingProduct(null);
-    showSaveMsg("✅ Product updated successfully!");
+  const handleSaveProduct = async (product: Product) => {
+    try {
+      const res = await fetch(`/api/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...product,
+          features: product.features.filter(Boolean),
+        }),
+      });
+      if (res.status === 401) {
+        router.replace("/admin");
+        return;
+      }
+      const data = (await res.json()) as { product?: Product; error?: string };
+      if (!res.ok || !data.product) {
+        showSaveMsg(`❌ ${data.error || "Failed to update product."}`);
+        return;
+      }
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? data.product! : p))
+      );
+      setEditingProduct(null);
+      showSaveMsg("✅ Product updated successfully!");
+    } catch {
+      showSaveMsg("❌ Network error while updating product.");
+    }
   };
 
-  const handleAddProduct = () => {
-    const product: Product = {
-      ...newProduct,
-      id: Date.now().toString(),
-      features: newProduct.features.filter(Boolean),
-    };
-    const updated = [...products, product];
-    saveProducts(updated);
-    setProducts(updated);
-    setIsAddingProduct(false);
-    setNewProduct(EMPTY_PRODUCT);
-    showSaveMsg("✅ Product added successfully!");
+  const handleAddProduct = async () => {
+    try {
+      const res = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...newProduct,
+          features: newProduct.features.filter(Boolean),
+        }),
+      });
+      if (res.status === 401) {
+        router.replace("/admin");
+        return;
+      }
+      const data = (await res.json()) as { product?: Product; error?: string };
+      if (!res.ok || !data.product) {
+        showSaveMsg(`❌ ${data.error || "Failed to add product."}`);
+        return;
+      }
+      setProducts((prev) => [...prev, data.product!]);
+      setIsAddingProduct(false);
+      setNewProduct(EMPTY_PRODUCT);
+      showSaveMsg("✅ Product added successfully!");
+    } catch {
+      showSaveMsg("❌ Network error while adding product.");
+    }
   };
 
-  const handleDeleteProduct = (id: string) => {
+  const handleDeleteProduct = async (id: string) => {
     if (!confirm("Delete this product?")) return;
-    const updated = products.filter((p) => p.id !== id);
-    saveProducts(updated);
-    setProducts(updated);
-    showSaveMsg("🗑️ Product deleted.");
+    try {
+      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        router.replace("/admin");
+        return;
+      }
+      const data = (await res.json()) as { success?: boolean; error?: string };
+      if (!res.ok || !data.success) {
+        showSaveMsg(`❌ ${data.error || "Failed to delete product."}`);
+        return;
+      }
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      showSaveMsg("🗑️ Product deleted.");
+    } catch {
+      showSaveMsg("❌ Network error while deleting product.");
+    }
   };
 
-  const handleEnquiryStatus = (id: string, status: Enquiry["status"]) => {
-    updateEnquiryStatus(id, status);
-    setEnquiries(getEnquiries());
+  const handleEnquiryStatus = async (id: string, status: Enquiry["status"]) => {
+    try {
+      const res = await fetch(`/api/enquiries/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.status === 401) {
+        router.replace("/admin");
+        return;
+      }
+      const data = (await res.json()) as { enquiry?: Enquiry; error?: string };
+      if (!res.ok || !data.enquiry) {
+        showSaveMsg(`❌ ${data.error || "Failed to update enquiry."}`);
+        return;
+      }
+      setEnquiries((prev) =>
+        prev.map((e) => (e.id === id ? data.enquiry! : e))
+      );
+      showSaveMsg("✅ Enquiry status updated!");
+    } catch {
+      showSaveMsg("❌ Network error while updating enquiry.");
+    }
   };
 
   const newEnquiries = enquiries.filter((e) => e.status === "new").length;
@@ -222,7 +409,7 @@ export default function AdminDashboard() {
             <LogOut size={17} />
             Logout
           </button>
-          <a
+          <Link
             href="/"
             style={{
               display: "flex",
@@ -237,7 +424,7 @@ export default function AdminDashboard() {
             }}
           >
             ← View Website
-          </a>
+          </Link>
         </div>
       </aside>
 
@@ -280,6 +467,62 @@ export default function AdminDashboard() {
             </div>
           )}
         </div>
+
+        {hasLocalDataToMigrate && (
+          <div
+            style={{
+              background: "#fff8e1",
+              border: "1px solid #ffd54f",
+              borderRadius: "14px",
+              padding: "16px 20px",
+              marginBottom: "24px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "16px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <Database size={20} color="#e65100" />
+              <div>
+                <div style={{ fontWeight: 700, color: "#1a4a2e", fontSize: "0.92rem" }}>
+                  Local browser data detected
+                </div>
+                <div style={{ color: "#4a6741", fontSize: "0.82rem" }}>
+                  Import your previously saved browser products and enquiries into Supabase without duplicates.
+                </div>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                onClick={handleMigrateLocalData}
+                disabled={migrating}
+                className="btn-primary"
+                style={{ padding: "8px 18px", fontSize: "0.85rem" }}
+              >
+                {migrating ? "Importing..." : "Import to Supabase"}
+              </button>
+              <button
+                onClick={handleDismissMigration}
+                disabled={migrating}
+                style={{
+                  padding: "8px 14px",
+                  background: "rgba(0,0,0,0.06)",
+                  border: "none",
+                  borderRadius: "50px",
+                  cursor: "pointer",
+                  fontFamily: "var(--font-body)",
+                  fontSize: "0.82rem",
+                  fontWeight: 600,
+                  color: "#4a6741",
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* ============================
             OVERVIEW TAB
@@ -411,9 +654,8 @@ export default function AdminDashboard() {
                 </thead>
                 <tbody>
                   {products.map((product, idx) => (
-                    <>
+                    <Fragment key={product.id}>
                       <tr
-                        key={product.id}
                         style={{
                           borderBottom: "1px solid #f0f4f0",
                           background: idx % 2 === 0 ? "white" : "#fafff8",
@@ -508,7 +750,7 @@ export default function AdminDashboard() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
@@ -660,7 +902,7 @@ export default function AdminDashboard() {
               Site Configuration
             </h3>
             <p style={{ color: "var(--text-muted)", marginBottom: "24px" }}>
-              To update WhatsApp numbers, contact details and admin password, edit the file:
+              To update WhatsApp numbers and contact details, edit the file:
             </p>
             <div
               style={{
@@ -682,8 +924,8 @@ export default function AdminDashboard() {
                 { label: "Primary Phone", value: "7710947898" },
                 { label: "Secondary Phone", value: "9702554471" },
                 { label: "Location", value: "Karjule Harya, Parner, Ahilyanagar, Maharashtra" },
-                { label: "Admin Username", value: "undeFarmAdmin" },
-                { label: "Admin Password", value: "UndeFarm2024! (change in /admin/page.tsx)" },
+                { label: "Admin Access", value: "Protected Server Route (/api/admin/login)" },
+                { label: "Admin Password", value: "•••••••• (Configured via ADMIN_PASSWORD environment variable)" },
               ].map((item) => (
                 <div
                   key={item.label}

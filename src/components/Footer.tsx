@@ -1,5 +1,5 @@
 "use client";
-import { Leaf, Phone, MessageCircle, MapPin, Mail, ChevronUp } from "lucide-react";
+import { Leaf, Phone, MessageCircle, MapPin, ChevronUp } from "lucide-react";
 import { SITE_CONFIG, getWhatsAppLink } from "@/lib/config";
 
 export default function Footer() {
@@ -94,7 +94,7 @@ export default function Footer() {
             </div>
             <p style={{ color: "rgba(255,255,255,0.6)", lineHeight: 1.8, marginBottom: "24px", maxWidth: "340px" }}>
               Premium Sitafal (Custard Apple) grown with care in the fertile fields of Karjule Harya,
-              Parner, Ahilyanagar, Maharashtra. Nature's sweetness, straight from our farm.
+              Parner, Ahilyanagar, Maharashtra. Nature&apos;s sweetness, straight from our farm.
             </p>
             {/* Social / contact quick */}
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>

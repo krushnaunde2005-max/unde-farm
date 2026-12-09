@@ -209,7 +209,7 @@ export default function AboutSection() {
             </h3>
             <p style={{ color: "var(--text-muted)", lineHeight: 1.8, marginBottom: "16px" }}>
               At Unde Farm, we believe that the best food comes from the simplest places — our own village,
-              our own farm, our own hands. Every Sitafal we grow carries the warmth of Karjule Harya's
+              our own farm, our own hands. Every Sitafal we grow carries the warmth of Karjule Harya&apos;s
               fertile soil.
             </p>
             <p style={{ color: "var(--text-muted)", lineHeight: 1.8, marginBottom: "32px" }}>

@@ -20,10 +20,6 @@ export const SITE_CONFIG = {
   // WhatsApp order message (pre-filled)
   whatsappMessage:
     "Hello Unde Farm, I am interested in purchasing fresh Sitafal. Please share product details, price and availability.",
-
-  // Admin
-  adminUsername: "undeFarmAdmin",
-  adminPasswordEnv: "ADMIN_PASSWORD", // Reads from process.env.ADMIN_PASSWORD
 };
 
 export const getWhatsAppLink = (number: string, message?: string) => {

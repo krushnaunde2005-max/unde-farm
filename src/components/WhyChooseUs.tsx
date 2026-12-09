@@ -80,7 +80,7 @@ export default function WhyChooseUs() {
           <h2 className="section-title">Why Choose Unde Farm?</h2>
           <div className="divider-gold" style={{ margin: "20px auto" }} />
           <p className="section-subtitle" style={{ margin: "0 auto", textAlign: "center" }}>
-            When you buy from Unde Farm, you're buying directly from the people who grow your food with
+            When you buy from Unde Farm, you&apos;re buying directly from the people who grow your food with
             care in Karjule Harya, Maharashtra.
           </p>
         </div>

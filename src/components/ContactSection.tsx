@@ -1,7 +1,6 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Phone, MessageCircle, MapPin, Send, CheckCircle } from "lucide-react";
-import { saveEnquiry } from "@/lib/data";
 import { SITE_CONFIG, getWhatsAppLink } from "@/lib/config";
 
 export default function ContactSection() {
@@ -12,19 +11,48 @@ export default function ContactSection() {
     message: "",
     type: "general" as "general" | "wholesale" | "order",
   });
+  const [website, setWebsite] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
+  const startedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate async save
-    await new Promise((r) => setTimeout(r, 600));
-    saveEnquiry(form);
-    setSubmitted(true);
-    setLoading(false);
-    setForm({ name: "", phone: "", email: "", message: "", type: "general" });
+    setErrorMsg("");
+
+    try {
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          website,
+          startedAt: startedAtRef.current,
+        }),
+      });
+
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(data.error || "Unable to send enquiry. Please try again.");
+        return;
+      }
+
+      setSubmitted(true);
+      setForm({ name: "", phone: "", email: "", message: "", type: "general" });
+      setWebsite("");
+      startedAtRef.current = Date.now();
+    } catch {
+      setErrorMsg("Network error. Please check your connection and try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -230,7 +258,11 @@ export default function ContactSection() {
                   Thank you for reaching out. We will contact you shortly.
                 </p>
                 <button
-                  onClick={() => setSubmitted(false)}
+                  onClick={() => {
+                    setSubmitted(false);
+                    setErrorMsg("");
+                    startedAtRef.current = Date.now();
+                  }}
                   style={{
                     marginTop: "12px",
                     padding: "10px 24px",
@@ -248,6 +280,28 @@ export default function ContactSection() {
               </div>
             ) : (
               <form ref={formRef} onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                {/* Honeypot field for spam protection (hidden from users) */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: "-9999px",
+                    width: "1px",
+                    height: "1px",
+                    overflow: "hidden",
+                  }}
+                >
+                  <label htmlFor="contact-website">Website</label>
+                  <input
+                    id="contact-website"
+                    name="website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </div>
                 {/* Enquiry type */}
                 <div>
                   <label style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.85rem", marginBottom: "8px", display: "block" }}>
@@ -341,6 +395,22 @@ export default function ContactSection() {
                     onBlur={(e) => (e.target.style.borderColor = "rgba(255,255,255,0.12)")}
                   />
                 </div>
+
+                {errorMsg && (
+                  <div
+                    role="alert"
+                    style={{
+                      padding: "10px 14px",
+                      background: "rgba(231,76,60,0.18)",
+                      border: "1px solid rgba(231,76,60,0.4)",
+                      borderRadius: "10px",
+                      color: "#ffb4ab",
+                      fontSize: "0.86rem",
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
 
                 <button
                   type="submit"

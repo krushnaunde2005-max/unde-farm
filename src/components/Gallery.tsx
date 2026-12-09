@@ -3,7 +3,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import { X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 import { GALLERY_IMAGES } from "@/lib/data";
-import { GalleryImage } from "@/lib/types";
 
 const CATEGORIES = [
   { id: "all", label: "All Photos" },
@@ -16,16 +15,12 @@ const CATEGORIES = [
 export default function Gallery() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
-  const [filtered, setFiltered] = useState<GalleryImage[]>(GALLERY_IMAGES);
   const imgRefs = useRef<HTMLDivElement[]>([]);
 
-  useEffect(() => {
-    setFiltered(
-      activeCategory === "all"
-        ? GALLERY_IMAGES
-        : GALLERY_IMAGES.filter((img) => img.category === activeCategory)
-    );
-  }, [activeCategory]);
+  const filtered =
+    activeCategory === "all"
+      ? GALLERY_IMAGES
+      : GALLERY_IMAGES.filter((img) => img.category === activeCategory);
 
   useEffect(() => {
     const observer = new IntersectionObserver(

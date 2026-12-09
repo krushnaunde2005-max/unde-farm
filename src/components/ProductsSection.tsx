@@ -1,18 +1,39 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ShoppingCart, MessageCircle, Package, Star, CheckCircle, Camera } from "lucide-react";
-import { getProducts } from "@/lib/data";
+import { ShoppingCart, MessageCircle, Package, Star, CheckCircle } from "lucide-react";
+import { DEFAULT_PRODUCTS } from "@/lib/data";
 import { Product } from "@/lib/types";
 import { getWhatsAppLink, SITE_CONFIG } from "@/lib/config";
-import { SITE_IMAGES } from "@/lib/images";
 
 export default function ProductsSection() {
   const [products, setProducts] = useState<Product[]>([]);
   const cardRefs = useRef<HTMLDivElement[]>([]);
 
   useEffect(() => {
-    setProducts(getProducts());
+    let active = true;
+    const loadProducts = async () => {
+      try {
+        const res = await fetch("/api/products", { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to load products");
+        const data = (await res.json()) as { products?: Product[] };
+        if (active) {
+          setProducts(
+            Array.isArray(data.products) && data.products.length > 0
+              ? data.products
+              : DEFAULT_PRODUCTS
+          );
+        }
+      } catch {
+        if (active) {
+          setProducts(DEFAULT_PRODUCTS);
+        }
+      }
+    };
+    loadProducts();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

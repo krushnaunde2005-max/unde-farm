@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Leaf, Eye, EyeOff, Lock } from "lucide-react";
 
 export default function AdminLogin() {
@@ -18,19 +19,25 @@ export default function AdminLogin() {
     setLoading(true);
     setError("");
 
-    await new Promise((r) => setTimeout(r, 500));
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
 
-    if (
-      username === "undeFarmAdmin" &&
-      password === "UndeFarm2024!"
-    ) {
-      sessionStorage.setItem("undeFarm_admin", "authenticated");
-      router.push("/admin/dashboard");
-    } else {
-      setError("Invalid username or password.");
+      const data = await res.json();
+      if (res.ok && data.success) {
+        router.push("/admin/dashboard");
+        router.refresh();
+      } else {
+        setError(data.error || "Invalid username or password.");
+      }
+    } catch {
+      setError("An error occurred during login. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   // Fixed positions: no Math.random() during prerender
@@ -313,22 +320,11 @@ export default function AdminLogin() {
                 : "🔓 Login to Admin Panel"}
             </button>
           </form>
-
-          <p
-            style={{
-              textAlign: "center",
-              marginTop: "24px",
-              color: "rgba(255,255,255,0.4)",
-              fontSize: "0.8rem",
-            }}
-          >
-            Default: undeFarmAdmin / UndeFarm2024!
-          </p>
         </div>
 
         {/* Back to Website */}
         <div style={{ textAlign: "center", marginTop: "20px" }}>
-          <a
+          <Link
             href="/"
             style={{
               color: "rgba(255,255,255,0.5)",
@@ -337,7 +333,7 @@ export default function AdminLogin() {
             }}
           >
             ← Back to Website
-          </a>
+          </Link>
         </div>
       </div>
     </div>
