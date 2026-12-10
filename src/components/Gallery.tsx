@@ -113,12 +113,7 @@ export default function Gallery() {
         </div>
 
         {/* Masonry Grid */}
-        <div
-          style={{
-            columns: "4",
-            columnGap: "16px",
-          }}
-        >
+        <div className="gallery-grid">
           {filtered.map((img, idx) => (
             <div
               key={img.id}
@@ -322,14 +317,18 @@ export default function Gallery() {
       )}
 
       <style jsx>{`
+        .gallery-grid {
+          columns: 4;
+          column-gap: 16px;
+        }
         @media (max-width: 900px) {
-          div[style*="columns: '4'"] {
-            columns: 2 !important;
+          .gallery-grid {
+            columns: 2;
           }
         }
         @media (max-width: 500px) {
-          div[style*="columns: '4'"] {
-            columns: 1 !important;
+          .gallery-grid {
+            columns: 1;
           }
         }
       `}</style>

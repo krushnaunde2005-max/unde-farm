@@ -50,8 +50,9 @@ export default function Footer() {
         </button>
       </div>
 
-      <div className="container-custom" style={{ padding: "48px 24px 32px" }}>
+      <div className="container-custom footer-content" style={{ padding: "48px 24px 32px" }}>
         <div
+          className="footer-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "2fr 1fr 1fr",
@@ -271,9 +272,17 @@ export default function Footer() {
 
       <style jsx>{`
         @media (max-width: 768px) {
-          div[style*="gridTemplateColumns: '2fr 1fr 1fr'"] {
-            grid-template-columns: 1fr !important;
+          .footer-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
             gap: 32px !important;
+          }
+          .footer-grid > * {
+            min-width: 0;
+          }
+        }
+        @media (max-width: 600px) {
+          .footer-content {
+            padding: 36px 16px 24px !important;
           }
         }
       `}</style>

@@ -81,6 +81,7 @@ export default function ContactSection() {
         </div>
 
         <div
+          className="contact-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
@@ -435,8 +436,23 @@ export default function ContactSection() {
 
       <style jsx>{`
         @media (max-width: 768px) {
-          div[style*="grid-template-columns: '1fr 1fr'"] {
-            grid-template-columns: 1fr !important;
+          .contact-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 32px !important;
+          }
+          .contact-grid > * {
+            min-width: 0;
+          }
+          .contact-grid .glass-dark {
+            min-width: 0;
+          }
+        }
+        @media (max-width: 400px) {
+          .contact-grid > :first-child > .glass-dark {
+            padding: 24px !important;
+          }
+          .contact-grid > .glass-dark {
+            padding: 24px !important;
           }
         }
       `}</style>

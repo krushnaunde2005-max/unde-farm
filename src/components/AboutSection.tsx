@@ -85,6 +85,7 @@ export default function AboutSection() {
 
         {/* Main About Block */}
         <div
+          className="about-main-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "1fr 1fr",
@@ -145,6 +146,7 @@ export default function AboutSection() {
             {/* Floating info card */}
             <div
               className="glass-light"
+              data-farm-badge
               style={{
                 position: "absolute",
                 bottom: "-20px",
@@ -261,6 +263,7 @@ export default function AboutSection() {
 
         {/* About Cards Grid */}
         <div
+          className="about-cards-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
@@ -326,16 +329,31 @@ export default function AboutSection() {
 
       <style jsx>{`
         @media (max-width: 900px) {
-          div[style*="gridTemplateColumns: '1fr 1fr'"] {
-            grid-template-columns: 1fr !important;
+          .about-main-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+            gap: 40px !important;
           }
-          div[style*="repeat(3, 1fr)"] {
-            grid-template-columns: 1fr 1fr !important;
+          .about-main-grid > * {
+            min-width: 0;
+          }
+          [data-farm-badge] {
+            right: 0 !important;
+          }
+          .about-cards-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
           }
         }
         @media (max-width: 600px) {
-          div[style*="repeat(3, 1fr)"] {
-            grid-template-columns: 1fr !important;
+          .about-main-grid {
+            margin-bottom: 60px !important;
+          }
+          .about-cards-grid {
+            grid-template-columns: minmax(0, 1fr) !important;
+          }
+          [data-farm-badge] {
+            right: 0 !important;
+            bottom: -16px !important;
+            padding: 16px !important;
           }
         }
       `}</style>

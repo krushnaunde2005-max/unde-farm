@@ -56,10 +56,9 @@ export default function ProductsSection() {
     `Hello Unde Farm! I am interested in ordering *${product.name}* at ₹${product.price} ${product.unit}. Please confirm availability and delivery details.`;
 
   const BADGE_COLORS: Record<string, { bg: string; color: string }> = {
-    "Farm Fresh": { bg: "#e8f5e9", color: "#2d6a4f" },
-    "Best Seller": { bg: "#fff3e0", color: "#e65100" },
-    "Quality Pick": { bg: "#e3f2fd", color: "#1565c0" },
-    Wholesale: { bg: "#f3e5f5", color: "#6a1b9a" },
+    "Large Size": { bg: "#fff3e0", color: "#e65100" },
+    "Medium Size": { bg: "#e3f2fd", color: "#1565c0" },
+    "Small Size": { bg: "#e8f5e9", color: "#2d6a4f" },
   };
 
   return (
@@ -226,7 +225,9 @@ export default function ProductsSection() {
                     >
                       ₹{product.price}
                     </span>
-                    <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>{product.unit}</span>
+                    <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
+                      {product.unit.replace(/^per\s+/i, "/")}
+                    </span>
                   </div>
                   <div
                     style={{

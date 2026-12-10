@@ -128,9 +128,10 @@ export default function FarmingProcess() {
         </div>
 
         {/* Timeline */}
-        <div style={{ position: "relative" }}>
+        <div className="process-timeline" style={{ position: "relative" }}>
           {/* Center line */}
           <div
+            className="process-timeline-line"
             style={{
               position: "absolute",
               left: "50%",
@@ -147,6 +148,7 @@ export default function FarmingProcess() {
             return (
               <div
                 key={step.step}
+                className="process-step"
                 ref={(el) => {
                   if (el) stepRefs.current[idx] = el;
                 }}
@@ -164,15 +166,15 @@ export default function FarmingProcess() {
                 {/* Left side */}
                 {isEven ? (
                   <div
-                    className="glass-dark"
+                    className="process-step-card process-step-card--left glass-dark"
                     style={{
                       borderRadius: "20px",
                       overflow: "hidden",
                       gridColumn: 1,
                     }}
                   >
-                    <div style={{ display: "grid", gridTemplateColumns: "180px 1fr" }}>
-                      <div style={{ position: "relative", height: "160px" }}>
+                    <div className="process-step-card-inner" style={{ display: "grid", gridTemplateColumns: "180px 1fr" }}>
+                      <div className="process-step-image" style={{ position: "relative", height: "160px" }}>
                         <Image
                           src={step.image}
                           alt={step.title}
@@ -180,7 +182,7 @@ export default function FarmingProcess() {
                           style={{ objectFit: "cover" }}
                         />
                       </div>
-                      <div style={{ padding: "24px" }}>
+                      <div className="process-step-copy" style={{ padding: "24px" }}>
                         <div
                           style={{
                             fontSize: "0.75rem",
@@ -215,6 +217,7 @@ export default function FarmingProcess() {
 
                 {/* Center icon */}
                 <div
+                  className="process-step-marker"
                   style={{
                     gridColumn: 2,
                     display: "flex",
@@ -244,15 +247,15 @@ export default function FarmingProcess() {
                 {/* Right side */}
                 {!isEven ? (
                   <div
-                    className="glass-dark"
+                    className="process-step-card process-step-card--right glass-dark"
                     style={{
                       borderRadius: "20px",
                       overflow: "hidden",
                       gridColumn: 3,
                     }}
                   >
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 180px" }}>
-                      <div style={{ padding: "24px" }}>
+                    <div className="process-step-card-inner" style={{ display: "grid", gridTemplateColumns: "1fr 180px" }}>
+                      <div className="process-step-copy" style={{ padding: "24px" }}>
                         <div
                           style={{
                             fontSize: "0.75rem",
@@ -279,7 +282,7 @@ export default function FarmingProcess() {
                           {step.description}
                         </p>
                       </div>
-                      <div style={{ position: "relative", height: "160px" }}>
+                      <div className="process-step-image" style={{ position: "relative", height: "160px" }}>
                         <Image
                           src={step.image}
                           alt={step.title}
@@ -297,6 +300,60 @@ export default function FarmingProcess() {
           })}
         </div>
       </div>
+      <style jsx>{`
+        @media (max-width: 900px) {
+          .process-step {
+            width: calc(100% - 80px) !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+            grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr) !important;
+            gap: 12px !important;
+          }
+          .process-step-card,
+          .process-step-card-inner {
+            min-width: 0;
+          }
+          .process-step-card-inner {
+            display: flex !important;
+            flex-direction: column;
+          }
+          .process-step-card--right .process-step-card-inner {
+            flex-direction: column-reverse;
+          }
+          .process-step-image {
+            width: 100%;
+            height: 180px !important;
+            flex-shrink: 0;
+          }
+          .process-step-copy {
+            padding: 20px !important;
+          }
+        }
+        @media (max-width: 600px) {
+          .process-timeline-line {
+            left: 62px !important;
+          }
+          .process-step {
+            grid-template-columns: 44px minmax(0, 1fr) !important;
+            gap: 12px !important;
+            align-items: start !important;
+            margin-bottom: 20px !important;
+          }
+          .process-step > div:empty {
+            display: none;
+          }
+          .process-step-card {
+            grid-column: 2 !important;
+            grid-row: 1 !important;
+          }
+          .process-step-marker {
+            grid-column: 1 !important;
+            grid-row: 1 !important;
+            align-self: start;
+            margin-top: 18px;
+          }
+        }
+      `}</style>
     </section>
   );
 }

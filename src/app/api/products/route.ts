@@ -7,14 +7,30 @@ import {
   mapProductRow,
 } from "@/lib/supabase-server";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const includeUnavailable =
+    new URL(request.url).searchParams.get("includeUnavailable") === "true";
+
+  if (includeUnavailable) {
+    const auth = await requireAdminSession();
+    if (!auth.authorized) {
+      return auth.response;
+    }
+  }
+
   try {
     const supabase = getSupabaseServerClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("products")
       .select("*")
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: true });
+
+    if (!includeUnavailable) {
+      query = query.eq("is_available", true);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       return NextResponse.json(

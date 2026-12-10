@@ -53,7 +53,7 @@ export default function AdminDashboard() {
 
   const loadDashboardData = useCallback(async () => {
     const [prodRes, enqRes] = await Promise.all([
-      fetch("/api/products", { cache: "no-store" }),
+      fetch("/api/products?includeUnavailable=true", { cache: "no-store" }),
       fetch("/api/enquiries", { cache: "no-store" }),
     ]);
 
@@ -291,6 +291,7 @@ export default function AdminDashboard() {
 
   return (
     <div
+      className="admin-dashboard"
       style={{
         minHeight: "100vh",
         background: "#f8faf8",
@@ -300,6 +301,7 @@ export default function AdminDashboard() {
     >
       {/* Sidebar */}
       <aside
+        className="admin-sidebar"
         style={{
           width: "240px",
           background: "var(--deep-green)",
@@ -314,7 +316,7 @@ export default function AdminDashboard() {
         }}
       >
         {/* Logo */}
-        <div style={{ padding: "24px 20px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+        <div className="admin-sidebar-brand" style={{ padding: "24px 20px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <div
               style={{
@@ -339,10 +341,11 @@ export default function AdminDashboard() {
         </div>
 
         {/* Nav */}
-        <nav style={{ flex: 1, padding: "16px 12px" }}>
+        <nav className="admin-sidebar-nav" style={{ flex: 1, padding: "16px 12px" }}>
           {TABS.map((tab) => (
             <button
               key={tab.id}
+              className="admin-sidebar-tab"
               onClick={() => setActiveTab(tab.id)}
               style={{
                 width: "100%",
@@ -387,8 +390,9 @@ export default function AdminDashboard() {
         </nav>
 
         {/* Logout */}
-        <div style={{ padding: "16px 12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+        <div className="admin-sidebar-actions" style={{ padding: "16px 12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
           <button
+            className="admin-sidebar-logout"
             onClick={handleLogout}
             style={{
               width: "100%",
@@ -410,6 +414,7 @@ export default function AdminDashboard() {
             Logout
           </button>
           <Link
+            className="admin-sidebar-home"
             href="/"
             style={{
               display: "flex",
@@ -429,9 +434,9 @@ export default function AdminDashboard() {
       </aside>
 
       {/* Main content */}
-      <main style={{ marginLeft: "240px", flex: 1, padding: "32px" }}>
+      <main className="admin-dashboard-main" style={{ marginLeft: "240px", flex: 1, padding: "32px" }}>
         {/* Header */}
-        <div style={{ marginBottom: "28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div className="admin-dashboard-header" style={{ marginBottom: "28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <h1
               style={{
@@ -529,7 +534,7 @@ export default function AdminDashboard() {
         ============================ */}
         {activeTab === "overview" && (
           <div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "20px", marginBottom: "32px" }}>
+            <div className="admin-stat-grid" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "20px", marginBottom: "32px" }}>
               {[
                 { label: "Total Products", value: products.length, icon: "📦", color: "#1a4a2e" },
                 { label: "Available Products", value: products.filter((p) => p.isAvailable).length, icon: "✅", color: "#2d6a4f" },
@@ -538,6 +543,7 @@ export default function AdminDashboard() {
               ].map((stat) => (
                 <div
                   key={stat.label}
+                  className="admin-stat-card"
                   style={{
                     background: "white",
                     borderRadius: "16px",
@@ -641,8 +647,8 @@ export default function AdminDashboard() {
             )}
 
             {/* Products table */}
-            <div style={{ background: "white", borderRadius: "16px", boxShadow: "var(--shadow-card)", overflow: "hidden" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <div className="admin-products-table" style={{ background: "white", borderRadius: "16px", boxShadow: "var(--shadow-card)", overflow: "hidden" }}>
+              <table className="admin-products-table-content" style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
                   <tr style={{ background: "var(--forest-green)", color: "white" }}>
                     {["Product", "Price", "Stock", "Status", "Actions"].map((h) => (
@@ -773,6 +779,7 @@ export default function AdminDashboard() {
                 {enquiries.map((enq) => (
                   <div
                     key={enq.id}
+                    className="admin-enquiry-row"
                     style={{
                       padding: "20px 24px",
                       borderBottom: "1px solid #f0f4f0",
@@ -821,7 +828,7 @@ export default function AdminDashboard() {
                         {new Date(enq.createdAt).toLocaleString("en-IN")}
                       </div>
                     </div>
-                    <div style={{ display: "flex", gap: "8px", flexShrink: 0, flexWrap: "wrap" }}>
+                    <div className="admin-enquiry-actions" style={{ display: "flex", gap: "8px", flexShrink: 0, flexWrap: "wrap" }}>
                       {enq.status !== "read" && (
                         <button
                           onClick={() => handleEnquiryStatus(enq.id, "read")}
@@ -929,6 +936,7 @@ export default function AdminDashboard() {
               ].map((item) => (
                 <div
                   key={item.label}
+                  className="admin-setting-row"
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
@@ -977,7 +985,7 @@ function ProductForm({
 
   return (
     <div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
+      <div className="admin-product-form-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
         <div>
           <label style={{ fontSize: "0.82rem", color: "var(--text-muted)", marginBottom: "6px", display: "block" }}>Product Name *</label>
           <input style={inputStyle} value={product.name} onChange={(e) => onChange({ ...product, name: e.target.value })} />
